@@ -16,6 +16,7 @@ import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
@@ -79,7 +80,7 @@ def fetch_apk_sha(repo, tag):
             for line in resp.read().decode("utf-8", "replace").splitlines():
                 parts = line.split()
                 if len(parts) >= 2 and parts[-1].endswith(".apk"):
-                    return parts[0]
+                    return parts[0] if re.fullmatch(r"[0-9a-fA-F]{64}", parts[0]) else ""
     except Exception as exc:  # sha is decorative; notice must still go out
         print(f"warning: could not fetch SHA256SUMS: {exc}", file=sys.stderr)
     return ""
@@ -181,15 +182,21 @@ def _post_multipart(url, fields, file_field, filename, file_bytes):
     req = urllib.request.Request(
         url, data=body.getvalue(),
         headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        return json.loads(resp.read().decode())
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return json.loads(resp.read().decode())
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"HTTP {exc.code}: {exc.read().decode('utf-8', 'replace')[:300]}") from exc
 
 
 def _post_form(url, fields):
     data = urllib.parse.urlencode(fields).encode()
     req = urllib.request.Request(url, data=data)
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        return json.loads(resp.read().decode())
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return json.loads(resp.read().decode())
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"HTTP {exc.code}: {exc.read().decode('utf-8', 'replace')[:300]}") from exc
 
 
 def main():
@@ -206,14 +213,10 @@ def main():
         if len(candidate) <= 28:
             tagline = candidate
 
-    banner = make_banner(tag, tagline)
-    buf = io.BytesIO()
-    banner.save(buf, "PNG")
-
     if os.environ.get("DRY_RUN") == "1":
+        banner = make_banner(tag, tagline)
         out = os.environ.get("BANNER_OUT", "banner-dry-run.png")
-        with open(out, "wb") as fh:
-            fh.write(buf.getvalue())
+        banner.save(out, "PNG")
         print(f"banner: {out} {banner.size}")
         print("caption:\n" + caption)
         print("buttons: " + json.dumps(buttons, ensure_ascii=False))
@@ -223,6 +226,9 @@ def main():
     chat_id = os.environ["CHAT_ID"]
     api = f"https://api.telegram.org/bot{token}"
     try:
+        banner = make_banner(tag, tagline)
+        buf = io.BytesIO()
+        banner.save(buf, "PNG")
         result = _post_multipart(
             f"{api}/sendPhoto",
             {"chat_id": chat_id, "caption": caption, "parse_mode": "HTML",
