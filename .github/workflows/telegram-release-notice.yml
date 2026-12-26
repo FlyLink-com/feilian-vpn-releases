@@ -13,12 +13,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install banner rendering dependencies
         run: |
-          python -m pip install --quiet Pillow
+          python -m pip install --quiet "Pillow==10.2.0"
           sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
       - name: Post release notice to the Telegram announcement group
         env:
@@ -29,3 +32,24 @@ jobs:
           RELEASE_BODY: ${{ github.event.release.body }}
           REPO: ${{ github.repository }}
         run: python .github/scripts/send_notice.py
+      - name: Plain-text fallback if anything above failed
+        if: failure()
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_NOTICE_CHAT_ID }}
+          TAG: ${{ github.event.release.tag_name }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          sums_url="https://github.com/${REPO}/releases/download/${TAG}/SHA256SUMS"
+          sha=$(curl -fsSL "$sums_url" | awk '/\.apk$/ {print $1; exit}' || true)
+          msg="【飞连 VPN Android ${TAG}】新版本已发布"$'\n'
+          msg+="下载与核验：${RELEASE_URL}"$'\n'
+          if [ -n "$sha" ]; then msg+="APK SHA-256：${sha}"$'\n'; fi
+          msg+="详细更新说明见发布页。"$'\n'
+          msg+="使用问题请到官方群：https://t.me/flylinevpn"
+          curl -fsS "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CHAT_ID}" \
+            --data-urlencode "text=${msg}" \
+            --data-urlencode "disable_web_page_preview=true" > /dev/null
