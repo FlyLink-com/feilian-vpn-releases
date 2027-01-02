@@ -91,7 +91,7 @@ def short_sha(sha):
 
 
 def build_caption(tag, highlights, sha):
-    lines = [f"<b>【飞连 VPN Android {html.escape(tag)}】新版本已发布</b>"]
+    lines = [f"<b>【FlinkVPN Android {html.escape(tag)}】新版本已发布</b>"]
     if highlights:
         lines += ["", "<b>本次更新</b>"]
         lines += [f"• {html.escape(h)}" for h in highlights]
@@ -103,7 +103,7 @@ def build_caption(tag, highlights, sha):
 
 
 def build_fallback_text(tag, release_url, highlights, sha):
-    lines = [f"【飞连 VPN Android {tag}】新版本已发布"]
+    lines = [f"【FlinkVPN Android {tag}】新版本已发布"]
     if highlights:
         lines += ["", "本次更新"] + [f"• {h}" for h in highlights]
     lines += ["", f"下载与核验：{release_url}"]
@@ -150,7 +150,7 @@ def make_banner(version, tagline, w=1200, h=630):
     img.alpha_composite(logo, (120, 120))
     d = ImageDraw.Draw(img, "RGBA")
     d.text((120 + logo.width + 36, 138), "FlinkVPN", font=font(76, True), fill=INK)
-    d.text((120 + logo.width + 38, 228), "飞连 VPN", font=font(40), fill=GREY)
+    d.text((120 + logo.width + 38, 228), "FlinkVPN", font=font(40), fill=GREY)
 
     pill = "Android"
     pf = font(38, True)
