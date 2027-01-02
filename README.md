@@ -1,6 +1,6 @@
-# 飞连 VPN 发布资料 / Feilian VPN Releases
+# FlinkVPN 发布资料 / FlinkVPN Releases
 
-本仓库分发飞连 VPN Android 安装包、每版完整对应源码、公开签名证书及校验资料。
+本仓库分发FlinkVPN Android 安装包、每版完整对应源码、公开签名证书及校验资料。
 
 ## 下载与校验
 

@@ -44,7 +44,7 @@ jobs:
           set -euo pipefail
           sums_url="https://github.com/${REPO}/releases/download/${TAG}/SHA256SUMS"
           sha=$(curl -fsSL "$sums_url" | awk '/\.apk$/ {print $1; exit}' || true)
-          msg="【飞连 VPN Android ${TAG}】新版本已发布"$'\n'
+          msg="【FlinkVPN Android ${TAG}】新版本已发布"$'\n'
           msg+="下载与核验：${RELEASE_URL}"$'\n'
           if [ -n "$sha" ]; then msg+="APK SHA-256：${sha}"$'\n'; fi
           msg+="详细更新说明见发布页。"$'\n'
